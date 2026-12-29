@@ -1,3 +1,5 @@
+import { SummaryCard } from './features/dashboard/components/SummaryCard'
+
 function App() {
   return (
     <main className="min-h-screen bg-slate-950 text-white">
@@ -16,15 +18,8 @@ function App() {
         </section>
 
         <section className="mt-6 grid grid-cols-2 gap-4">
-          <div className="rounded-xl bg-green-200 p-4">
-            <p className="text-sm text-slate-800">Entradas</p>
-            <p className="mt-2 text-xl text-slate-800 font-semibold">R$ 0,00</p>
-          </div>
-
-          <div className="rounded-xl bg-red-300 p-4">
-            <p className="text-sm text-slate-800 ">Saídas</p>
-            <p className="mt-2 text-xl text-slate-800 font-semibold">R$ 0,00</p>
-          </div>
+          <SummaryCard label="Entradas" cents={0} variant="income" />
+          <SummaryCard label="Saídas" cents={0} variant="expense" />
         </section>
 
         <section className="mt-8">
