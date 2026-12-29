@@ -38,7 +38,7 @@ export function TransactionSection({ areaId, accounts }: { areaId: AreaId; accou
     const amountCents = parseCents(amountStr)
 
     if (!description || amountCents === null || !accountId) {
-      setFormError('Preencha a descrição, um valor válido (ex: 1.200,00) e selecione a conta.')
+      setFormError('Preencha a descrição, um valor válido (ex: 1.500,00) e selecione a conta.')
       return
     }
 
@@ -67,64 +67,71 @@ export function TransactionSection({ areaId, accounts }: { areaId: AreaId; accou
     <section className="mt-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold">       Lançamentos (Receitas e Saídas)</h2>
-          <p className="text-xs text-slate-400">Registre contas e recebimentos</p>
+          <h2 className="text-lg font-semibold">Lançamentos (Receitas e Saídas)</h2>
+          <p className="text-xs text-slate-400">Registre pagamentos como aluguel, contas e recebimentos</p>
         </div>
       </div>
 
-      {/* Formulário de Nova Transação */}
-      <form onSubmit={handleSave} className="rounded-xl bg-slate-800 p-4 border border-slate-700 space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block text-sm">
-            Tipo
-            <select name="type" defaultValue="expense" className={inputClasses}>
-              <option value="income">Entrada</option>
-              <option value="expense">Saída</option>
-            </select>
-          </label>
-          <label className="block text-sm">
-            Conta
-            <select name="accountId" required className={inputClasses}>
-              <option value="">Selecione a conta...</option>
-              {areaAccounts.map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.name}
-                </option>
-              ))}
-            </select>
-          </label>
+      {areaAccounts.length === 0 ? (
+        <div className="rounded-xl bg-amber-950/40 border border-amber-800/60 p-4 text-amber-200 text-sm space-y-2">
+          <p className="font-semibold">Nenhuma conta cadastrada nesta área</p>
+          <p>Para fazer lançamentos (como o aluguel), você precisa primeiro **cadastrar uma conta** (ex: Conta Corrente ou Dinheiro) utilizando o formulário acima na seção "Contas".</p>
         </div>
+      ) : (
+        /* Formulário de Nova Transação */
+        <form onSubmit={handleSave} className="rounded-xl bg-slate-800 p-4 border border-slate-700 space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm">
+              Tipo
+              <select name="type" defaultValue="expense" className={inputClasses}>
+                <option value="expense">Saída</option>
+                <option value="income">Entrada</option>
+              </select>
+            </label>
+            <label className="block text-sm">
+              Conta
+              <select name="accountId" required className={inputClasses}>
+                <option value="">Selecione a conta...</option>
+                {areaAccounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name} ({formatCents(acc.initialBalanceCents)})
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="block text-sm">
-            Descrição (ex: Aluguel, Conta de Luz, Salário)
-            <input name="description" placeholder="Ex: Aluguel do mês" required className={inputClasses} />
-          </label>
-          <label className="block text-sm">
-            Valor (R$)
-            <input name="amount" inputMode="decimal" placeholder="0,00" required className={inputClasses} />
-          </label>
-        </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block text-sm">
+              Descrição
+              <input name="description" placeholder="Ex: Aluguel do mês" required className={inputClasses} />
+            </label>
+            <label className="block text-sm">
+              Valor (R$)
+              <input name="amount" inputMode="decimal" placeholder="1.500,00" required className={inputClasses} />
+            </label>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="block text-sm">
-            Data
-            <input type="date" name="date" defaultValue={new Date().toISOString().split('T')[0]} required className={inputClasses} />
-          </label>
-        </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block text-sm">
+              Data
+              <input type="date" name="date" defaultValue={new Date().toISOString().split('T')[0]} required className={inputClasses} />
+            </label>
+          </div>
 
-        {formError && (
-          <p role="alert" className="text-sm text-red-400">{formError}</p>
-        )}
+          {formError && (
+            <p role="alert" className="text-sm text-red-400">{formError}</p>
+          )}
 
-        <button
-          type="submit"
-          disabled={saving || areaAccounts.length === 0}
-          className="w-full rounded-lg bg-blue-600 p-3 text-sm font-semibold hover:bg-blue-500 text-white disabled:opacity-50"
-        >
-          {areaAccounts.length === 0 ? 'Cadastre uma conta antes de lançar' : 'Adicionar Lançamento'}
-        </button>
-      </form>
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full rounded-lg bg-blue-600 p-3 text-sm font-semibold hover:bg-blue-500 text-white disabled:opacity-50"
+          >
+            Adicionar Lançamento
+          </button>
+        </form>
+      )}
 
       {/* Listagem de Transações */}
       <div className="space-y-3">

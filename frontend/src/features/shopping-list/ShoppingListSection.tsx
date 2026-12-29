@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { formatCents, parseCents } from '../../lib/money'
+import { useAccounts } from '../accounts/useAccounts'
 import {
   addShoppingItemToList,
   createNewShoppingList,
   deleteShoppingList,
   listShoppingLists,
   removeShoppingItemFromList,
+  toggleShoppingItem,
   updateShoppingItem
 } from './shoppingRepository'
 import type { ShoppingList } from './types'
@@ -13,6 +15,10 @@ import type { ShoppingList } from './types'
 const inputClasses = 'mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white'
 
 export function ShoppingListSection() {
+  const { accounts } = useAccounts()
+  const homeAccounts = accounts.filter((a) => a.areaId === 'home')
+  const defaultHomeAccountId = homeAccounts[0]?.id ?? null
+
   const [lists, setLists] = useState<ShoppingList[]>(listShoppingLists)
   const [activeListId, setActiveListId] = useState<string | null>(lists[0]?.id ?? null)
 
@@ -23,7 +29,6 @@ export function ShoppingListSection() {
 
   // Criar nova lista form
   const [showCreateModal, setShowCreateModal] = useState(false)
-  const [newListTitle, setNewListTitle] = useState('')
   const [initialItemsText, setInitialItemsText] = useState('')
 
   const activeList = lists.find((l) => l.id === activeListId)
@@ -67,7 +72,6 @@ export function ShoppingListSection() {
       .filter(Boolean)
 
     const items = lines.map((line) => {
-      // Formato simples: "Arroz 2" ou apenas "Arroz"
       const parts = line.split(' ')
       const last = parts[parts.length - 1]
       let qty = 1
@@ -85,7 +89,6 @@ export function ShoppingListSection() {
     setLists(listShoppingLists())
     setActiveListId(newList.id)
     setShowCreateModal(false)
-    setNewListTitle('')
     setInitialItemsText('')
   }
 
@@ -93,8 +96,8 @@ export function ShoppingListSection() {
     <section className="mt-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Lista de Compras no Mercado</h2>
-          <p className="text-xs text-slate-400">Monte sua lista e marque os itens enquanto faz as compras</p>
+          <h2 className="text-lg font-semibold">Lista de Compras</h2>
+          <p className="text-xs text-slate-400">Marque os itens: os checados viram saídas no seu painel principal!</p>
         </div>
         <button
           onClick={() => setShowCreateModal(true)}
@@ -103,6 +106,12 @@ export function ShoppingListSection() {
           + Nova Lista
         </button>
       </div>
+
+      {homeAccounts.length === 0 && (
+        <div className="rounded-xl bg-amber-950/40 border border-amber-800/60 p-3 text-xs text-amber-200">
+          💡 Cadastre uma conta na área **Casa** para integrar a lista de compras diretamente com as saídas no painel!
+        </div>
+      )}
 
       {lists.length === 0 ? (
         <div className="rounded-xl bg-slate-800 p-6 text-center text-slate-400">
@@ -138,18 +147,18 @@ export function ShoppingListSection() {
               {/* Card Resumo do Carrinho */}
               <div className="grid grid-cols-2 gap-4 rounded-xl bg-slate-800 p-4 border border-slate-700">
                 <div>
-                  <p className="text-xs text-slate-400">Total na cesta / Carrinho</p>
+                  <p className="text-xs text-slate-400">Estimado total na cesta</p>
                   <p className="text-xl font-bold text-blue-400">{formatCents(totalEstimatedCents)}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-400">Selecionados (Check)</p>
+                  <p className="text-xs text-slate-400">Comprados (Checados)</p>
                   <p className="text-xl font-bold text-green-400">{formatCents(totalCheckedCents)}</p>
                 </div>
               </div>
 
               {/* Formulário Adicionar Item */}
               <form onSubmit={handleAddItem} className="rounded-xl bg-slate-800 p-4 border border-slate-700 space-y-3">
-                <p className="text-sm font-medium">Adicionar produto rápido</p>
+                <p className="text-sm font-medium">Adicionar produto</p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <input
                     type="text"
@@ -170,7 +179,7 @@ export function ShoppingListSection() {
                   <input
                     type="text"
                     inputMode="decimal"
-                    placeholder="Preço un. R$ (opcional)"
+                    placeholder="Preço un. R$"
                     value={newPrice}
                     onChange={(e) => setNewPrice(e.target.value)}
                     className={inputClasses}
@@ -201,7 +210,7 @@ export function ShoppingListSection() {
                           type="checkbox"
                           checked={item.checked}
                           onChange={(e) => {
-                            const updated = updateShoppingItem(activeList.id, item.id, { checked: e.target.checked })
+                            const updated = toggleShoppingItem(activeList.id, item.id, e.target.checked, defaultHomeAccountId)
                             if (updated) setLists(listShoppingLists())
                           }}
                           className="h-5 w-5 rounded border-slate-600 bg-slate-900 text-blue-600 focus:ring-blue-500"
@@ -219,7 +228,6 @@ export function ShoppingListSection() {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        {/* Botão rápido para editar preço se estiver vazio */}
                         <button
                           onClick={() => {
                             const val = prompt('Informe o preço unitário em reais (ex: 5,99):', item.priceCents ? (item.priceCents / 100).toFixed(2).replace('.', ',') : '')
@@ -277,7 +285,7 @@ export function ShoppingListSection() {
           <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-6 space-y-4">
             <h3 className="text-lg font-bold">Criar Nova Lista de Compras</h3>
             <p className="text-xs text-slate-400">
-              Cole ou digite os produtos (um por linha). Você pode colocar a quantidade no final, ex: <span className="text-slate-200">Arroz 2</span>
+              Cole ou digite os produtos (um por linha). Ex: <span className="text-slate-200">Arroz 2</span>
             </p>
 
             <form onSubmit={handleCreateList} className="space-y-4">

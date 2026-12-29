@@ -31,7 +31,7 @@ export function getTotalBalance(
     transactions: Transaction[],
 ): number {
     return accounts.reduce(
-        (total, accounts) => total + getAccountBalance(accounts, transactions),
+        (total, account) => total + getAccountBalance(account, transactions),
         0,
     )
 }

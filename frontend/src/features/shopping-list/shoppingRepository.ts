@@ -1,4 +1,5 @@
 import type { ShoppingItem, ShoppingList } from './types'
+import { createTransaction, deleteTransaction } from '../transactions/transactionRepository'
 
 const STORAGE_KEY = 'meueixo:shopping_lists'
 
@@ -26,6 +27,13 @@ export function saveShoppingList(list: ShoppingList): void {
 }
 
 export function deleteShoppingList(id: string): void {
+  // Remove também as transações de saída geradas pelos itens marcados
+  const list = listShoppingLists().find((l) => l.id === id)
+  if (list) {
+    for (const item of list.items) {
+      if (item.transactionId) deleteTransaction(item.transactionId)
+    }
+  }
   const lists = listShoppingLists().filter((l) => l.id !== id)
   localStorage.setItem(STORAGE_KEY, JSON.stringify(lists))
 }
@@ -84,7 +92,57 @@ export function removeShoppingItemFromList(listId: string, itemId: string): Shop
   const list = lists.find((l) => l.id === listId)
   if (!list) return null
 
-  list.items = list.items.filter((item) => item.id !== itemId)
+  const item = list.items.find((i) => i.id === itemId)
+  if (item?.transactionId) deleteTransaction(item.transactionId)
+
+  list.items = list.items.filter((i) => i.id !== itemId)
+  saveShoppingList(list)
+  return list
+}
+
+/**
+ * Marca/desmarca um item da lista.
+ * Ao marcar (check), cria automaticamente uma transação de SAÍDA na área Casa
+ * — é isso que faz o painel principal refletir o mercado.
+ * Ao desmarcar, a saída correspondente é removida.
+ * Só funciona quando o item tem preço informado.
+ */
+export function toggleShoppingItem(
+  listId: string,
+  itemId: string,
+  checked: boolean,
+  homeAccountId: string | null,
+): ShoppingList | null {
+  const lists = listShoppingLists()
+  const list = lists.find((l) => l.id === listId)
+  if (!list) return null
+
+  list.items = list.items.map((item) => {
+    if (item.id !== itemId) return item
+
+    // Desmarcando: remove a saída criada antes
+    if (item.transactionId) {
+      deleteTransaction(item.transactionId)
+    }
+
+    if (checked && item.priceCents !== null && homeAccountId) {
+      const totalCents = item.priceCents * item.quantity
+      const tx = createTransaction({
+        type: 'expense',
+        description: `Mercado: ${item.quantity}x ${item.description}`,
+        amountCents: totalCents,
+        date: new Date().toISOString().split('T')[0],
+        status: 'paid',
+        areaId: 'home',
+        accountId: homeAccountId,
+        categoryId: 'cat-market',
+      })
+      return { ...item, checked: true, transactionId: tx.id }
+    }
+
+    return { ...item, checked, transactionId: undefined }
+  })
+
   saveShoppingList(list)
   return list
 }

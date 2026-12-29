@@ -4,6 +4,7 @@ import { AccountSection } from '../accounts/AccountSection'
 import { useAccounts } from '../accounts/useAccounts'
 import { TransactionSection } from '../transactions/TransactionSection'
 import { ShoppingListSection } from '../shopping-list/ShoppingListSection'
+import { PurposeSection } from '../purposes/PurposeSection'
 
 type AreaPageProps = {
     area: Area
@@ -29,6 +30,12 @@ export function AreaPage({ area }: AreaPageProps) {
             {area.id === 'home' && (
                 <div className="border-t border-slate-800 pt-6">
                     <ShoppingListSection />
+                </div>
+            )}
+
+            {(area.id === 'personal' || area.id === 'business') && (
+                <div className="border-t border-slate-800 pt-6">
+                    <PurposeSection areaId={area.id} />
                 </div>
             )}
         </div>

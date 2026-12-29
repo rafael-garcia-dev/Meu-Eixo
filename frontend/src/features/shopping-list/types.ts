@@ -4,6 +4,8 @@ export type ShoppingItem = {
     quantity: number
     priceCents: number | null // Preço por unidade (null = preço desconhecido)
     checked: boolean
+    // Transação de saída gerada quando o item foi marcado (desmarcar apaga)
+    transactionId?: string
 }
 
 export type ShoppingList = {
