@@ -1,0 +1,46 @@
+# Dependências
+node_modules/
+
+# Builds
+dist/
+build/
+android/app/build/
+
+# Ambiente
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Testes
+coverage/
+
+# Dados locais
+*.db
+*.sqlite
+*.sqlite3
+backups/
+*.backup
+
+# Certificados e assinaturas Android
+*.jks
+*.keystore
+*.pem
+*.key
+
+# Arquivos temporários
+tmp/
+temp/
